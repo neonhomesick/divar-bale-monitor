@@ -1,0 +1,7 @@
+.env
+data
+.git
+__pycache__
+venv
+test_app.py
+migrate.py

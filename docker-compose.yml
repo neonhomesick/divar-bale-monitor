@@ -1,0 +1,37 @@
+# docker compose up -d --build
+# Only ONE process may poll Bale: stop any other instance before starting this one
+# (or run in shadow mode: SEND_ALERT=0 BOT=0).
+services:
+  app:
+    build:
+      context: .
+      args:
+        HTTP_PROXY: "${BUILD_PROXY:-}"
+        HTTPS_PROXY: "${BUILD_PROXY:-}"
+        http_proxy: "${BUILD_PROXY:-}"
+        https_proxy: "${BUILD_PROXY:-}"
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_PATH: /data/divar.db
+      TZ: Asia/Tehran
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      ALL_PROXY: "${ALL_PROXY:-}"
+      http_proxy: "${http_proxy:-}"
+      https_proxy: "${https_proxy:-}"
+      all_proxy: "${all_proxy:-}"
+      NO_PROXY: "localhost,127.0.0.1,::1"
+      no_proxy: "localhost,127.0.0.1,::1"
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Bound to 127.0.0.1 for local security (dashboard has no built-in auth)
+      - "127.0.0.1:8000:8000"
+    init: true
+    restart: unless-stopped

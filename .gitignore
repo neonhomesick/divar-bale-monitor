@@ -1,0 +1,37 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Application runtime data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.db.bak*
+
+# Environment and secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Logs & temp files
+*.log
+logs/
+tmp/
+.temp/
+
+# IDE & OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
