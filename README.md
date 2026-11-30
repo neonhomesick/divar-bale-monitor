@@ -1,199 +1,267 @@
 # Divar Monitor & Valuation Engine
 
-📖 **[نسخه فارسی (Persian README)](docs/README.fa.md)**
+A Python application for monitoring vehicle listings on Divar, tracking listing changes, estimating market prices, and identifying potentially good deals.
 
-A lightweight, robust Python monitor and valuation tool for Divar vehicle listings with automated SQLite persistence, deal scoring, web dashboard, and Bale bot notifications.
+The application stores listing data in SQLite and provides a local web dashboard for reviewing and managing listings, along with a Bale bot for notifications and remote interaction.
 
-![Divar Monitor — Automated Bale Bot & Web Dashboard](docs/Automated_Divar_Bale_Bot.jpeg)
+![Divar Monitor — Bale Bot and Web Dashboard](docs/Automated_Divar_Bale_Bot.jpeg)
+
+📖 [Persian/فارسی](docs/README.fa.md)
 
 ---
 
-## 1. Overview & Architecture
+## 1. Overview
 
-The application is structured around three core modules:
+The application consists of three main modules:
 
-| Module | Primary Responsibility |
+| Module | Responsibility |
 |---|---|
-| `app.py` | Polling loop, Divar search & detail extraction, SQLite persistence, lifecycle tracking, Bale bot integration |
-| `dashboard.py` | Embedded Flask dashboard served via Waitress (filtering, status toggling, detail inspection, deal scatter plot) |
-| `analyze.py` | Standard library Huber-loss regression engine for fair-market valuation, deal scoring, and CLI reports |
+| `app.py` | Retrieves listings and their details from the Divar API, manages listing lifecycles, stores data in SQLite, and handles Bale bot integration. |
+| `dashboard.py` | Provides a local Flask dashboard served by Waitress, with listing filters, status management, detail views, and price analysis. |
+| `analyze.py` | Estimates fair market prices using Huber robust regression, calculates deal scores, and generates reports and analysis data. |
+
+The main components interact as follows:
 
 ```mermaid
 flowchart LR
-    Divar[Divar API] -->|Search & Detail| App[app.py Core Daemon]
-    App <-->|Read & Write| DB[(SQLite: data/divar.db)]
-    App -->|Alerts & Bot| Bale[Bale Messenger API]
-    User[User Browser] <-->|Dashboard UI| Dash[dashboard.py]
+    Divar[Divar API] -->|Search & Details| App[app.py]
+    App <-->|Read & Write| DB[(SQLite Database)]
+    App -->|Notifications & Commands| Bale[Bale API]
+    User[User Browser] <-->|Dashboard| Dash[dashboard.py]
     Dash <-->|Read & Update| DB
-    CLI[analyze.py CLI] <-->|Valuation & Reports| DB
+    CLI[analyze.py] <-->|Valuation & Reports| DB
 ```
 
 ---
 
-## 2. Key Features
+## 2. Features
 
-- **Paced & Resilient Polling:** Queries Divar's search API at configurable intervals with polite delays and automatic exponential backoff retry.
-- **One-Time Detail Extraction:** Newly discovered listings have their full details (description, technical inspection, chassis/engine health scores) fetched exactly once to minimize traffic.
-- **Change Tracking & Lifecycle Management:**
-  - `not_decided`: Tracks price fluctuations.
-  - `watch_list`: Tracks price, mileage, title changes, and photo updates.
-  - `black_list`: Ignores unwanted ads.
-  - Automatic deletion flagging after consecutive missed cycles; instant revival if an ad reappears.
-- **Huber Robust Valuation:** Uses robust linear regression (`ln(price) = a + b·age + c·km`) from Python's standard library to score bargains while resisting outliers.
-- **Local Web Dashboard:** Clean, responsive UI with light/dark themes, quick filtering by age/city/status/price/mileage, notes management, and interactive asking-vs-expected scatter plots.
-- **Bale Bot Integration:** Long-polling Bale messenger bot for remote notifications, inline action buttons (`?` / `⭐` / `🚫`), and chat commands (`/stats`, `/list`, `/deals`, `/find`).
+### Listing Monitoring
+
+- Periodically retrieves listings from Divar's search API.
+- Supports configurable polling intervals and delays between requests.
+- Retries failed requests using exponential backoff.
+- Fetches additional details for newly discovered listings, including descriptions, technical specifications, and reported chassis, engine, and body conditions.
+- Stores listing data and tracks subsequent changes in SQLite.
+
+### Listing Lifecycle Management
+
+Each listing can be assigned one of three statuses, which determine how it is handled by the monitoring system:
+
+| Status | Behavior |
+|---|---|
+| `not_decided` | Tracks price changes. |
+| `watch_list` | Tracks changes to price, mileage, title, and photo count. |
+| `black_list` | Excludes the listing from further monitoring. |
+
+The application also keeps track of listings that disappear from search results. A listing is flagged as deleted after a configurable number of consecutive missed polling cycles. If it appears again, it can be restored to the monitoring system.
+
+### Price Estimation & Deal Scoring
+
+The valuation module estimates vehicle prices using Huber robust regression:
+
+```text
+ln(price) = a + b·age + c·km
+```
+
+The model considers vehicle age and mileage when estimating a fair market price. The estimated value is then compared with the seller's asking price to calculate a deal score and identify listings that may be priced below the expected market value.
+
+The regression implementation uses Python's standard library and does not require external machine-learning libraries.
+
+### Web Dashboard
+
+The local dashboard provides an interface for reviewing and managing collected listings. Its main features include:
+
+- Filtering listings by age, city, status, price, and mileage.
+- Changing listing status and adding notes.
+- Viewing listing details and technical information.
+- Reviewing price estimates and interactive asking-price versus estimated-price scatter plots.
+- Light and dark themes.
+
+The dashboard is served locally using Flask and Waitress.
+
+### Bale Bot Integration
+
+The Bale bot provides notifications and a way to interact with the monitoring system remotely.
+
+- Sends listing notifications with inline action buttons (`?`, `⭐`, and `🚫`).
+- Supports commands such as `/stats`, `/list`, `/deals`, `/new`, `/find`, and `/help`.
+- Restricts command execution and bot interactions to the configured `BALE_CHAT_ID`.
 
 ---
 
-## 3. Prerequisites
+## 3. Requirements
 
-- Python 3.10+ (tested with Python 3.12 and 3.14)
-- (Optional) Docker and Docker Compose
+- Python 3.10 or later (tested with Python 3.12 and 3.14).
+- Docker and Docker Compose (optional, for containerized deployment).
 
 ---
 
-## 4. Installation & Local Setup
+## 4. Installation
 
-### 4.1 Clone and Set Up Virtual Environment
+### 4.1. Clone the Repository
 
 ```bash
 git clone <repository-url>
 cd <repository-directory>
+```
 
+### 4.2. Create a Virtual Environment
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4.2 Configure Environment Variables
+### 4.3. Configure Environment Variables
 
-Copy the example environment configuration:
+Copy the example configuration file:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` to provide your credentials and tune settings:
+Edit `.env` and provide the required credentials and application settings. For example:
 
 ```dotenv
-# Bale credentials (leave empty if not using Bale alerts)
+# Bale bot credentials (leave empty to disable Bale integration)
 BALE_TOKEN=
 BALE_CHAT_ID=
 
-# Polling and search tunables
+# Monitoring interval and request delay
 POLL_INTERVAL=60
 REQUEST_DELAY=1.0
+
+# Vehicle price range (Rials)
 PRICE_MIN=480000000
 PRICE_MAX=600000000
 ```
 
+The application loads these settings from `.env` when it starts.
+
 ---
 
-## 5. Configuration Reference
+## 5. Configuration
 
-All settings can be customized through environment variables or `.env`:
+The following settings can be configured through environment variables or the `.env` file:
 
 | Variable | Default | Description |
 |---|---|---|
-| `DB_PATH` | `data/divar.db` | Path to SQLite database file |
-| `BALE_TOKEN` | *(empty)* | Bale bot API token |
-| `BALE_CHAT_ID` | *(empty)* | Authorized Bale chat ID for commands and alerts |
-| `SEND_ALERT` | `1` | `1` to send Bale notifications; `0` for silent shadow mode |
-| `BOT` | `1` | `1` to poll Bale for user commands/callbacks; `0` to disable |
-| `POLL_INTERVAL` | `60` | Delay between polling cycles in seconds |
-| `REQUEST_DELAY` | `1.0` | Polite delay between Divar requests in seconds |
-| `LIST_MAX_PAGES` | `30` | Maximum pagination depth per city/model query |
-| `MISS_LIMIT` | `5` | Consecutive missed cycles before an ad is flagged deleted |
-| `CITIES` | *Mashhad, Quchan, Shandiz, Shirvan, Torghabeh* | Comma-separated `name:id` pairs |
-| `MODELS` | `Pride` | Comma-separated vehicle model names |
-| `SEARCH_COLORS` | *White, Silver, Grey, Charcoal* | Comma-separated color filters |
-| `PRICE_MIN` | `480000000` | Minimum price filter in Rials |
-| `PRICE_MAX` | `600000000` | Maximum price filter in Rials |
-| `YEAR_MIN` | `1385` | Minimum Jalali production year |
-| `YEAR_MAX` | `1395` | Maximum Jalali production year |
-| `USAGE_MAX` | `350000` | Maximum odometer mileage in km |
-| `CHASSIS_STATUS`| `both-healthy` | Chassis condition filter |
-| `DASHBOARD` | `1` | `1` to serve the web dashboard; `0` to disable |
-| `PORT` | `8000` | Port for the local web dashboard |
+| `DB_PATH` | `data/divar.db` | Path to the SQLite database file. |
+| `BALE_TOKEN` | *(empty)* | Bale bot API token. |
+| `BALE_CHAT_ID` | *(empty)* | Authorized Bale chat ID for notifications and bot commands. |
+| `SEND_ALERT` | `1` | Set to `1` to send notifications or `0` to run without sending alerts. |
+| `BOT` | `1` | Set to `1` to enable bot polling for commands and callbacks, or `0` to disable it. |
+| `POLL_INTERVAL` | `60` | Time between monitoring cycles, in seconds. |
+| `REQUEST_DELAY` | `1.0` | Delay between requests to Divar, in seconds. |
+| `LIST_MAX_PAGES` | `30` | Maximum number of result pages to retrieve per city/model query. |
+| `MISS_LIMIT` | `5` | Number of consecutive missed cycles before a listing is flagged as deleted. |
+| `CITIES` | Mashhad, Quchan, Shandiz, Shirvan, Torghabeh | Comma-separated `name:id` pairs representing the target cities. |
+| `MODELS` | `Pride` | Comma-separated list of vehicle models to monitor. |
+| `SEARCH_COLORS` | White, Silver, Grey, Charcoal | Comma-separated list of colors used as search filters. |
+| `PRICE_MIN` | `480000000` | Minimum listing price, in Rials. |
+| `PRICE_MAX` | `600000000` | Maximum listing price, in Rials. |
+| `YEAR_MIN` | `1385` | Earliest Jalali production year to include. |
+| `YEAR_MAX` | `1395` | Latest Jalali production year to include. |
+| `USAGE_MAX` | `350000` | Maximum vehicle mileage, in kilometers. |
+| `CHASSIS_STATUS` | `both-healthy` | Chassis condition filter. |
+| `DASHBOARD` | `1` | Set to `1` to enable the web dashboard or `0` to disable it. |
+| `PORT` | `8000` | Port used by the local web dashboard. |
 
 ---
 
 ## 6. Running the Application
 
-### 6.1 Running Locally
+### 6.1. Run Locally
 
-Run the core monitor daemon and web dashboard:
+Start the monitoring application and web dashboard:
 
 ```bash
 python app.py
 ```
 
-The web dashboard will be available at [http://127.0.0.1:8000](http://127.0.0.1:8000).
+The dashboard will be available at:
 
-To run in shadow mode (collect data without alerting Bale):
+[http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+To run without sending notifications to Bale:
+
 ```bash
 SEND_ALERT=0 BOT=0 python app.py
 ```
 
-To probe and print the parser output against a live Divar card:
+To retrieve a live listing from Divar and inspect the parser output:
+
 ```bash
 python app.py probe
 ```
 
-### 6.2 Running with Docker Compose
+### 6.2. Run with Docker Compose
 
-Build and launch the container stack:
+Build and start the application:
 
 ```bash
 docker compose up -d --build
 ```
 
-View application logs:
+To follow the application logs:
+
 ```bash
 docker compose logs -f app
 ```
 
 ---
 
-## 7. Valuation & Analysis CLI
+## 7. Price Analysis & CLI Reports
 
-To execute market valuation and deal scoring on tracked ads:
+Run the valuation module against the collected data and display the top 15 results:
 
 ```bash
 python analyze.py data/divar.db --top 15
 ```
 
-Export results to JSON or Markdown:
+The analysis results can also be exported to JSON or Markdown:
+
 ```bash
 python analyze.py data/divar.db --json report.json --md report.md
 ```
 
-Interactive valuation and scatter plots are also rendered on the web dashboard at [http://127.0.0.1:8000/analysis](http://127.0.0.1:8000/analysis).
+The dashboard also provides an interactive price analysis page, including listing comparisons and scatter plots:
+
+[http://127.0.0.1:8000/analysis](http://127.0.0.1:8000/analysis)
 
 ---
 
-## 8. Running Tests
+## 8. Tests
 
-The test suite runs completely offline with temporary databases and mocked network transports:
+The test suite runs offline using temporary databases and mocked network transports. It does not require access to Divar or Bale.
+
+Run all tests with:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Test coverage includes:
-- Card parsing and detail payload extraction
-- Ad lifecycle, miss counters, deletion, and revival
-- Token error sanitization (preventing token exposure in HTTP logs)
-- UTF-8 callback boundary truncation
-- Huber linear regression and deal scoring
-- Dashboard HTTP endpoints and database connection lifecycle
+The tests cover:
+
+- Listing card parsing and detail extraction.
+- Listing lifecycle management, including missed cycles, deletion, and revival.
+- Token error sanitization to prevent credentials from appearing in HTTP logs.
+- UTF-8-safe truncation of callback data.
+- Huber regression and deal scoring.
+- Dashboard HTTP endpoints and database connection handling.
 
 ---
 
 ## 9. Disclaimer & Responsible Use
 
-> This project is an independent open-source tool and is not affiliated, associated, authorized, endorsed by, or in any way officially connected with **Divar** (`divar.ir`) or **Bale** (`bale.ai`).
+This is an independent open-source project and is not affiliated with, endorsed by, or officially connected to **Divar** (`divar.ir`) or **Bale** (`bale.ai`).
 
-- The Divar endpoints used in this project are undocumented and may change, break, or become restricted at any time without notice.
-- Users are solely responsible for reviewing and adhering to Divar's terms of service and acceptable use policies.
-- Ensure respectful and polite request rates (do not decrease `REQUEST_DELAY` excessively). The authors assume no liability for misuse, IP bans, or service disruptions.
+Please keep the following in mind when using the application:
+
+- The Divar API endpoints used by this project are undocumented. They may change, stop working, or become restricted without notice.
+- Users are responsible for complying with the terms of service and usage policies of the services involved.
+- Configure request intervals responsibly. Avoid setting `REQUEST_DELAY` to excessively low values, as this may place unnecessary load on the service or result in access restrictions.
+
+The project is distributed under the MIT License. See the `LICENSE` file for details.
