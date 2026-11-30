@@ -5,6 +5,18 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+if os.path.exists(".env"):
+    try:
+        with open(".env", encoding="utf-8") as _f:
+            for _line in _f:
+                _line = _line.strip()
+                if _line and not _line.startswith("#") and "=" in _line:
+                    _k, _v = _line.split("=", 1)
+                    _v = _v.split(" #", 1)[0].split("\t#", 1)[0].strip().strip("'\"")
+                    os.environ.setdefault(_k.strip(), _v)
+    except Exception:
+        pass
+
 E = os.environ.get
 TOKEN, CHAT = E("BALE_TOKEN", ""), E("BALE_CHAT_ID", "")
 DB_PATH = E("DB_PATH", "data/divar.db")
