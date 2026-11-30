@@ -6,7 +6,7 @@ A lightweight, robust Python monitor and valuation tool for Divar vehicle listin
 
 ## 1. Overview & Architecture
 
-The application is structured around three core modules without unnecessary enterprise abstraction layers:
+The application is structured around three core modules:
 
 | Module | Primary Responsibility |
 |---|---|
@@ -149,9 +149,6 @@ View application logs:
 docker compose logs -f app
 ```
 
-> [!NOTE]
-> For security, the web dashboard is published exclusively on `127.0.0.1:8000` by default.
-
 ---
 
 ## 7. Valuation & Analysis CLI
@@ -191,7 +188,6 @@ Test coverage includes:
 
 ## 9. Disclaimer & Responsible Use
 
-> [!IMPORTANT]
 > This project is an independent open-source tool and is not affiliated, associated, authorized, endorsed by, or in any way officially connected with **Divar** (`divar.ir`) or **Bale** (`bale.ai`).
 
 - The Divar endpoints used in this project are undocumented and may change, break, or become restricted at any time without notice.
