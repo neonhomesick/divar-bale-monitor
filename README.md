@@ -102,8 +102,8 @@ The Bale bot provides notifications and a way to interact with the monitoring sy
 ### 4.1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd <repository-directory>
+git clone https://github.com/neonhomesick/divar-bale-monitor.git
+cd divar-bale-monitor
 ```
 
 ### 4.2. Create a Virtual Environment
