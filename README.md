@@ -1,5 +1,7 @@
 # Divar Monitor & Valuation Engine
 
+📖 **[نسخه فارسی (Persian README)](docs/README.fa.md)**
+
 A lightweight, robust Python monitor and valuation tool for Divar vehicle listings with automated SQLite persistence, deal scoring, web dashboard, and Bale bot notifications.
 
 ![Divar Monitor — Automated Bale Bot & Web Dashboard](docs/Automated_Divar_Bale_Bot.jpeg)
